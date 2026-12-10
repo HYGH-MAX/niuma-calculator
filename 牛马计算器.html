@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<title>牛马计算器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230F1417'/%3E%3Ccircle cx='16' cy='15' r='9.5' fill='none' stroke='%23E9B25E' stroke-width='2'/%3E%3Cpath d='M12.4 11.2l3.6 3.8 3.6-3.8M12.4 15h7.2M12.4 18.6h7.2' fill='none' stroke='%23EFE9DB' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E" />
+<style>
+/* ===== 基础 ===== */
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+:root{
+  /* 底色 / 面板 / 线条 */
+  --bg:#0F1417; --glow:#16202400; --panel:#151C1F; --line:#2A3538;
+  /* 文字层级 */
+  --cream:#EFE9DB; --muted:#8A9691; --ink-2:#9AA5A0; --ink-3:#85908B;
+  --ink-4:#6C7A75; --ink-5:#78837E; --ink-6:#5D6A65;
+  --item:#C9CEC7; --notice:#BFC8BD; --date-d:#B7C1BC; --chip-ink:#AEB9B4;
+  --field-label:#CFD6CE; --ghost-ink:#C0C9C3; --seg-ink:#96A19C; --h2:#E3E8E1;
+  /* 强调色 */
+  --amber:#E9B25E; --red:#CD5439;
+  --cta:#E9B25E; --cta-ink:#1A1206; --cta-edge:#F2C579;
+  --warn-edge:#4A3D26; --warn-bg:#1B1811;
+  --off:#CE7A62; --off-edge:#4B302A; --off-bg:#1E1513;
+  --salmon:#DDA28C; --salmon-soft:#E8B7A4; --salmon-ink:#D98A78;
+  --salmon-hover:#E0937C; --salmon-hover2:#E08C74; --danger-edge:#5A362C;
+  --cny:#A98A56; --cny-2:#8E9B96; --ok:#A9C08C;
+  /* 控件 */
+  --surface:#101719; --surface-focus:#0D1416; --surface-2:#0E1517; --surface-3:#141C1F;
+  --edge:#2C3739; --edge-focus:#55655C; --edge-hover:#37454A; --hover:#1A2226;
+  --hair:#263134; --dash-line:#3A463F; --field-line:#202A2D;
+  --calc-edge:#232E31; --calc-ink:#A7B2AC; --rail:#20292C; --dot:#3E4A4E;
+  --knob:#7F8C87; --switch-1:#2A2317; --switch-2:#5A4A2C;
+  --toast-bg:#1D2629; --toast-edge:#33403F; --toast-ink:#DCE3DC; --rate:#77837E;
+  /* 翻牌 */
+  --flap-1:#1A2225; --flap-2:#141B1E; --flap-edge:#2E393C;
+  --card-1:#273235; --card-2:#192125; --card-edge:#323E42;
+  --digit:#F4EEE0; --digit-ghost:#6B7874;
+  --num:"Bahnschrift","DIN Alternate","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+  --cn:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(120% 75% at 50% 0%, var(--glow) 0%, var(--bg) 62%), var(--bg);
+  background-color:var(--bg);
+  color:var(--cream); font-family:var(--cn); font-size:14px; line-height:1.6;
+  -webkit-font-smoothing:antialiased; min-height:100vh;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size:26px 26px;
+}
+.wrap{position:relative; z-index:1; max-width:560px; margin:0 auto; padding:14px 18px 40px}
+
+/* ===== 头部 ===== */
+.top{display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; border-bottom:1px solid var(--line)}
+.brand{display:flex; align-items:baseline; gap:9px; min-width:0}
+.brand h1{font-size:16px; font-weight:600; letter-spacing:.08em; margin:0; color:var(--cream); white-space:nowrap}
+.tagline{font-size:11px; color:var(--ink-4); letter-spacing:.08em; white-space:nowrap}
+.icon-btn{
+  flex:0 0 auto; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center;
+  background:transparent; border:1px solid var(--line); border-radius:4px; color:var(--item);
+  cursor:pointer; transition:background .15s, color .15s, border-color .15s;
+}
+.icon-btn:hover{background:var(--hover); color:var(--cream); border-color:var(--edge-hover)}
+.icon-btn:focus-visible{outline:2px solid var(--amber); outline-offset:2px}
+.top-actions{display:flex; align-items:center; gap:8px; flex:0 0 auto}
+.icon-btn svg{display:block}
+:root[data-theme="light"] #icoSun{display:none}
+:root[data-theme="dark"] #icoMoon{display:none}
+.save{font-size:11.5px; color:var(--ink-4); letter-spacing:.04em; transition:color .25s; white-space:nowrap}
+.save.on{color:var(--ok)}
+
+/* ===== 视图 ===== */
+.view{display:none}
+.view.active{display:block}
+#viewSettings{max-width:660px;margin:0 auto}
+
+/* ===== 布局 ===== */
+.grid{display:grid; grid-template-columns:minmax(0,1fr); gap:16px}
+.notice{
+  margin-top:14px; padding:10px 12px; border:1px dashed var(--dash-line); border-radius:4px;
+  font-size:12.5px; color:var(--notice); line-height:1.55; display:flex; gap:10px; align-items:flex-start;
+}
+
+/* ===== 时间区 ===== */
+.time{padding:20px 0 16px}
+.date{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12.5px; color:var(--muted)}
+.date .d{color:var(--date-d)}
+.pt{width:3px; height:3px; background:var(--dot); border-radius:50%; display:inline-block; flex:0 0 auto}
+.clock{
+  display:flex; align-items:baseline; gap:8px; margin-top:8px;
+  font-family:var(--num); font-size:clamp(30px,9.4vw,38px); line-height:1.05; letter-spacing:.05em;
+  color:var(--cream); font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1;
+}
+.clock .sec{font-size:.6em; color:var(--ink-2)}
+
+/* ===== 倒计时 ===== */
+.cd{border-top:1px solid var(--line); padding:14px 0 2px}
+.cd-head{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.label{font-size:11.5px; letter-spacing:.12em; color:var(--muted)}
+.chip{
+  font-size:12px; padding:3px 8px; border:1px solid var(--line); border-radius:3px;
+  color:var(--chip-ink); background:var(--panel); white-space:nowrap;
+}
+.chip.warn{color:var(--amber); border-color:var(--warn-edge); background:var(--warn-bg)}
+.chip.off{color:var(--off); border-color:var(--off-edge); background:var(--off-bg)}
+.board{
+  display:flex; align-items:center; gap:4px; margin-top:12px; padding:12px 10px;
+  background:linear-gradient(var(--flap-1),var(--flap-2)); border:1px solid var(--flap-edge); border-radius:6px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05), inset 0 -12px 22px rgba(0,0,0,.35);
+  perspective:700px;
+}
+.board.dim{opacity:.55}
+.flap{
+  position:relative; flex:0 0 auto; width:1.26em; height:1.46em;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--num); font-size:clamp(23px,7.4vw,34px); font-weight:600;
+  color:var(--digit); background:linear-gradient(var(--card-1),var(--card-2));
+  border:1px solid var(--card-edge); border-radius:4px; overflow:hidden;
+  font-variant-numeric:tabular-nums; text-shadow:0 1px 0 rgba(0,0,0,.55);
+}
+.flap::after{
+  content:""; position:absolute; left:0; right:0; top:50%; height:1px; transform:translateY(-1px);
+  background:rgba(6,9,10,.72); box-shadow:0 1px 0 rgba(255,255,255,.045);
+}
+.flap.flip{animation:flapflip .36s cubic-bezier(.32,.02,.28,1)}
+@keyframes flapflip{
+  0%{transform:rotateX(0deg)}
+  42%{transform:rotateX(-88deg)}
+  58%{transform:rotateX(88deg)}
+  100%{transform:rotateX(0deg)}
+}
+.colon{
+  font-family:var(--num); font-weight:600; line-height:1; padding:0 1px;
+  font-size:clamp(17px,5vw,26px); color:var(--digit-ghost);
+}
+.cd-foot{
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  margin-top:10px; font-size:12px; color:var(--ink-3);
+}
+.rail{margin-top:10px; height:3px; background:var(--rail); border-radius:2px; overflow:hidden}
+.rail i{display:block; height:100%; width:0; background:var(--amber); border-radius:2px; transition:width .35s linear}
+
+/* ===== 金额 ===== */
+.money{padding:16px 0 14px; border-top:1px solid var(--line)}
+.money.first{border-top:1px solid var(--line)}
+.hd{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
+.rate{font-family:var(--num); font-size:11.5px; color:var(--rate); letter-spacing:.02em; white-space:nowrap}
+.amount{
+  display:flex; align-items:baseline; margin-top:6px; letter-spacing:.012em;
+  font-family:var(--num); font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1;
+}
+.amount .cny{font-size:.46em; margin-right:.12em; font-weight:500; color:var(--cny)}
+.amount.lg{font-size:clamp(32px,10.4vw,40px); font-weight:600; line-height:1.1; color:var(--amber)}
+.amount.md{font-size:clamp(22px,6.8vw,26px); font-weight:600; line-height:1.2; color:var(--cream)}
+.amount.md .cny{color:var(--cny-2)}
+.amount .of{font-family:var(--cn); font-size:11.5px; font-weight:400; color:var(--ink-4); margin-left:9px; letter-spacing:.02em; white-space:nowrap}
+.sub{display:flex; flex-wrap:wrap; gap:5px 14px; margin-top:8px; font-size:12.5px; color:var(--ink-2)}
+.sub .neg{color:var(--salmon-ink)}
+
+/* ===== 支出 ===== */
+.spend{padding:16px 0 6px; border-top:1px solid var(--line)}
+.spend-total{font-family:var(--num); font-size:17px; color:var(--salmon-soft)}
+.list{margin-top:8px}
+.item{display:flex; align-items:baseline; gap:10px; padding:9px 0; border-bottom:1px dashed var(--hair); font-size:13px; color:var(--item)}
+.item .name{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.item .amt{font-family:var(--num); color:var(--salmon); white-space:nowrap}
+.empty{padding:10px 0; font-size:12.5px; color:var(--ink-5); border-bottom:1px dashed var(--hair)}
+.quick{display:block; margin-top:12px}
+.exp-row2{display:grid; grid-template-columns:minmax(0,1fr) 104px auto; gap:8px; margin-bottom:8px}
+
+/* ===== 控件 ===== */
+.input{
+  width:100%; height:44px; min-width:0; padding:0 12px;
+  background:var(--surface); border:1px solid var(--edge); border-radius:4px; color:var(--cream);
+  font-family:var(--cn); font-size:16px;
+}
+.input::placeholder{color:var(--ink-6)}
+.input:focus{outline:none; border-color:var(--edge-focus); background:var(--surface-focus)}
+.input.num{font-family:var(--num); font-size:17px; text-align:right; font-variant-numeric:tabular-nums}
+.input.time{font-family:var(--num); font-size:14px; text-align:center; padding:0 6px}
+.btn{
+  height:44px; padding:0 16px; font-family:inherit; font-size:14px; font-weight:600; letter-spacing:.03em;
+  color:var(--cta-ink); background:var(--amber); border:1px solid var(--cta-edge); border-radius:4px; cursor:pointer;
+  transition:filter .15s, transform .1s;
+}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid var(--cta-edge); outline-offset:2px}
+.ghost{
+  width:100%; height:44px; background:transparent; border:1px solid var(--line); border-radius:4px;
+  color:var(--ghost-ink); font-family:inherit; font-size:13.5px; cursor:pointer; transition:border-color .15s, color .15s;
+}
+.ghost:hover{border-color:var(--off-edge); color:var(--salmon-hover)}
+.ghost:focus-visible{outline:2px solid var(--amber); outline-offset:2px}
+
+/* ===== 设置 ===== */
+.sec{margin-top:24px; padding-top:18px; border-top:1px solid var(--line)}
+.sec h2{font-size:13.5px; font-weight:600; margin:0; letter-spacing:.1em; color:var(--h2)}
+.hint{font-size:12.5px; color:var(--ink-3); margin:6px 0 2px; line-height:1.65}
+.field{
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:12px 0; min-height:56px; border-bottom:1px solid var(--field-line);
+}
+.field > label{font-size:14px; color:var(--field-label); flex:1 1 auto; min-width:0}
+.ctl{flex:0 0 auto; width:132px}
+.seg{display:inline-flex; border:1px solid var(--edge); border-radius:4px; overflow:hidden; background:var(--surface-2)}
+.seg-btn{
+  appearance:none; border:0; background:transparent; color:var(--seg-ink); font-family:inherit;
+  font-size:13px; height:42px; padding:0 16px; cursor:pointer; letter-spacing:.02em;
+}
+.seg-btn.on{background:var(--amber); color:var(--cta-ink); font-weight:600}
+.switch{position:relative; flex:0 0 auto; width:48px; height:36px; cursor:pointer; display:inline-block}
+.field .switch{flex:0 0 auto; width:48px; flex-basis:48px}
+.switch input{position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer}
+.switch .track{position:absolute; left:0; right:0; top:6px; height:24px; background:var(--surface-2); border:1px solid var(--edge); border-radius:3px; transition:background .18s, border-color .18s}
+.switch .knob{position:absolute; left:4px; top:11px; width:14px; height:14px; background:var(--knob); border-radius:2px; transition:transform .18s, background .18s}
+.switch input:checked ~ .track{background:var(--switch-1); border-color:var(--switch-2)}
+.switch input:checked ~ .knob{transform:translateX(18px); background:var(--amber)}
+.switch input:focus-visible ~ .track{outline:2px solid var(--amber); outline-offset:2px}
+.times{display:grid; gap:8px; margin-top:12px}
+.trow{display:grid; grid-template-columns:44px minmax(0,1fr) 16px minmax(0,1fr); gap:8px; align-items:center}
+.trow .lab{font-size:12.5px; color:var(--ink-3)}
+.dash{font-size:11px; color:var(--ink-6); text-align:center}
+.warnline{font-size:12.5px; color:var(--salmon-ink); margin:8px 0 0}
+.calc{
+  margin-top:10px; padding:10px 12px; background:var(--surface-3); border:1px solid var(--calc-edge); border-radius:4px;
+  font-family:var(--num); font-size:12.5px; line-height:1.95; color:var(--calc-ink);
+  font-variant-numeric:tabular-nums; letter-spacing:.01em;
+}
+.calc b{color:var(--amber); font-weight:600}
+.exps{margin-top:8px}
+.exp{display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px dashed var(--hair)}
+.exp .d{flex:0 0 auto; font-family:var(--num); font-size:12px; color:var(--ink-5)}
+.exp .n{flex:1 1 auto; min-width:0; font-size:13.5px; color:var(--item); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.exp .a{flex:0 0 auto; font-family:var(--num); font-size:14px; color:var(--salmon)}
+.del{
+  flex:0 0 auto; width:40px; height:40px; display:inline-flex; align-items:center; justify-content:center;
+  background:transparent; border:1px solid var(--edge); border-radius:4px; color:var(--seg-ink);
+  font-family:var(--num); font-size:17px; line-height:1; cursor:pointer; transition:color .15s, border-color .15s;
+}
+.del:hover{color:var(--salmon-hover2); border-color:var(--off-edge)}
+.del:focus-visible{outline:2px solid var(--amber); outline-offset:2px}
+.exp-form{margin-top:14px}
+.exp-row{display:grid; grid-template-columns:minmax(0,1fr) 112px; gap:8px; margin-bottom:8px}
+.confirmbar{margin-top:10px}
+.confirmbtns{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px}
+.ghost.danger{border-color:var(--danger-edge); color:var(--salmon-hover)}
+
+/* ===== 底部 ===== */
+.foot{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  margin-top:22px; padding-top:16px; border-top:1px solid var(--line);
+  font-size:11.5px; color:var(--ink-4); letter-spacing:.02em;
+}
+.toast{
+  position:fixed; left:50%; bottom:26px; transform:translate(-50%,10px); z-index:60;
+  max-width:86vw; text-align:center; padding:10px 16px; border-radius:4px;
+  background:var(--toast-bg); border:1px solid var(--toast-edge); color:var(--toast-ink); font-size:13px;
+  opacity:0; pointer-events:none; transition:opacity .18s, transform .18s;
+}
+.toast.show{opacity:1; transform:translate(-50%,0)}
+
+/* ===== 赞助作者 ===== */
+.modal{
+  position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center;
+  padding:24px; background:rgba(6,10,12,.74); backdrop-filter:blur(3px);
+}
+.mcard{
+  position:relative; width:100%; max-width:340px; padding:22px 22px 18px; border-radius:8px;
+  background:var(--panel); border:1px solid var(--line);
+  box-shadow:0 24px 60px rgba(0,0,0,.45); text-align:center;
+}
+.mclose{
+  position:absolute; top:6px; right:8px; width:30px; height:30px; border:0; border-radius:4px;
+  background:transparent; color:var(--ink-4); font-size:20px; line-height:1; cursor:pointer;
+}
+.mclose:hover{color:var(--cream); background:var(--hover)}
+.mhead{font-size:15px; letter-spacing:.14em; color:var(--cream); margin:2px 0 10px}
+.mtext{margin:0 0 14px; font-size:12.5px; line-height:1.75; color:var(--muted); text-align:left}
+.mqr{display:block; width:100%; max-width:232px; margin:0 auto; border-radius:6px; background:#fff}
+.mnote{margin:12px 0 0; font-size:11.5px; color:var(--ink-4); letter-spacing:.02em}
+.sponsor-btn{
+  flex:0 0 auto; height:44px; padding:0 13px; display:inline-flex; align-items:center; gap:6px;
+  background:var(--warn-bg); border:1px solid var(--amber); border-radius:4px; color:var(--amber);
+  font-family:var(--cn); font-size:12.5px; letter-spacing:.06em; cursor:pointer;
+  transition:background .15s, color .15s, box-shadow .15s;
+  box-shadow:0 0 0 0 rgba(233,178,94,.35);
+}
+.sponsor-btn:hover{background:var(--amber); color:var(--cta-ink); box-shadow:0 0 18px 0 rgba(233,178,94,.28)}
+.sponsor-btn:focus-visible{outline:2px solid var(--amber); outline-offset:2px}
+.sponsor-btn svg{display:block}
+
+/* ===== 新增：置顶 / 提醒 / 分类 / 月进度 / 历史 ===== */
+.icon-btn.on{border-color:var(--amber); color:var(--amber); background:var(--warn-bg)}
+.icon-btn:disabled{opacity:.32; cursor:not-allowed}
+.remind{
+  display:flex; align-items:center; gap:8px; margin-top:10px; padding:9px 12px;
+  border:1px dashed var(--warn-edge); background:var(--warn-bg); color:var(--amber);
+  border-radius:4px; font-size:12.5px; letter-spacing:.02em;
+}
+.monthbar{margin-top:10px; height:3px; background:var(--rail); border-radius:2px; overflow:hidden}
+.monthbar i{display:block; height:100%; width:0; background:var(--amber); border-radius:2px; transition:width .4s linear}
+.meta2{display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:9px; font-size:12.5px; color:var(--ink-2)}
+.meta2 b{font-family:var(--num); font-weight:600; color:var(--cream)}
+.latebar{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px;
+  padding:9px 12px; border:1px dashed var(--off-edge); background:var(--off-bg);
+  color:var(--off); border-radius:4px; font-size:12.5px; letter-spacing:.02em;
+}
+.latebar b{font-family:var(--num); font-weight:600}
+.latebar .sep{color:var(--off-edge)}
+.inline-btn{
+  appearance:none; border:1px solid var(--edge); background:transparent; border-radius:3px;
+  color:var(--seg-ink); font-family:inherit; font-size:12px; padding:7px 12px;
+  cursor:pointer; white-space:nowrap; transition:border-color .15s, color .15s;
+}
+.inline-btn:hover{border-color:var(--amber); color:var(--amber)}
+
+/* ===== 迟到日历 ===== */
+.latehead{display:flex; gap:8px; align-items:flex-start}
+.latehead .calc{flex:1 1 auto; margin-top:10px}
+.latehead .inline-btn{margin-top:10px; flex:0 0 auto}
+.calwrap{margin-top:12px; padding:12px; border:1px solid var(--calc-edge); background:var(--surface-2); border-radius:4px}
+.cal{display:grid; grid-template-columns:repeat(7,1fr); gap:5px}
+.cal .wd{font-size:11px; color:var(--ink-6); text-align:center; padding-bottom:2px; letter-spacing:.04em}
+.cal button{
+  appearance:none; position:relative; width:100%; padding:0; height:38px;
+  border:1px solid var(--field-line); background:transparent; border-radius:4px;
+  color:var(--ink-2); font-family:var(--num); font-size:13px; line-height:1;
+  cursor:pointer; transition:border-color .15s, background .15s, color .15s;
+}
+.cal button:hover:not(:disabled):not(.blank){border-color:var(--edge-hover); background:var(--hover)}
+.cal button.blank{border:0; background:none; cursor:default}
+.cal button:disabled{opacity:.28; cursor:not-allowed}
+.cal button.today{box-shadow:inset 0 0 0 1px var(--amber)}
+.cal button.has{border-color:var(--off-edge); background:var(--off-bg); color:var(--off)}
+.cal button.sel{border-color:var(--amber); background:var(--warn-bg); color:var(--amber)}
+.cal button b{
+  position:absolute; left:0; right:0; bottom:3px; font-size:9.5px;
+  font-family:var(--num); font-weight:600; color:var(--off); letter-spacing:0;
+}
+.cal button.sel b{color:var(--amber)}
+.caledit{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:11px; border-top:1px dashed var(--hair); font-size:12.5px; color:var(--ink-2)}
+.caledit .num{width:74px; flex:0 0 auto}
+.calnote{margin-top:9px; font-size:11.5px; color:var(--ink-5); line-height:1.6}
+.numrow{display:flex; align-items:center; gap:8px}
+.numrow .input{flex:1 1 auto; min-width:0}
+.qrow{display:grid; grid-template-columns:minmax(0,1fr) 92px; gap:8px}
+.crow{display:flex; align-items:center; gap:8px; margin-top:8px}
+.cats{display:flex; gap:6px; flex:1 1 auto; min-width:0; flex-wrap:wrap}
+.catbtn{
+  appearance:none; border:1px solid var(--edge); background:transparent; border-radius:3px;
+  color:var(--seg-ink); font-family:inherit; font-size:12px; padding:7px 11px; cursor:pointer;
+  white-space:nowrap; transition:border-color .15s, color .15s, background .15s;
+}
+.catbtn:hover{border-color:var(--edge-hover)}
+.catbtn.on{border-color:var(--amber); color:var(--amber); background:var(--warn-bg)}
+.catbtn:focus-visible{outline:2px solid var(--amber); outline-offset:2px}
+.crow .btn{flex:0 0 auto; padding:0 18px}
+.tag{
+  font-size:11px; color:var(--ink-4); border:1px solid var(--hair); border-radius:2px;
+  padding:0 4px; margin-right:6px; white-space:nowrap;
+}
+.catbars{margin-top:10px}
+.catrow{
+  display:grid; grid-template-columns:56px minmax(0,1fr) 76px; gap:10px; align-items:center;
+  font-size:12.5px; color:var(--ink-2); padding:5px 0;
+}
+.catrow .bar{height:4px; background:var(--rail); border-radius:2px; overflow:hidden}
+.catrow .bar i{display:block; height:100%; width:0; background:var(--amber); border-radius:2px}
+.catrow .v{text-align:right; font-family:var(--num); color:var(--salmon)}
+.subt{
+  font-size:12.5px; font-weight:600; letter-spacing:.08em; color:var(--h2);
+  margin:20px 0 2px; padding-top:14px; border-top:1px dashed var(--dash-line);
+}
+.btnrow{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px}
+.btnrow .ghost{width:100%}
+select.input{appearance:none; padding:0 8px; font-size:14px; cursor:pointer}
+.hm{display:flex; align-items:center; gap:12px; padding:18px 0 8px; border-bottom:1px solid var(--line)}
+.hm .mid{flex:1 1 auto; text-align:center; min-width:0}
+.hmlabel{font-family:var(--num); font-size:20px; font-weight:600; letter-spacing:.04em; color:var(--cream)}
+.flink{
+  background:none; border:0; padding:0; color:var(--amber); font-family:inherit;
+  font-size:11.5px; cursor:pointer; letter-spacing:.02em;
+}
+.flink:hover{text-decoration:underline}
+
+/* ===== 桌面 ===== */
+@media (min-width:880px){
+  .wrap{max-width:1080px; padding:22px 32px 48px}
+  .grid{grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr); gap:0 44px; align-items:start}
+  .time{padding-top:26px}
+  .money.first{border-top:0; padding-top:26px}
+  .clock{font-size:40px}
+  .flap{font-size:44px}
+  .colon{font-size:30px}
+  .amount.lg{font-size:46px}
+  .amount.md{font-size:27px}
+  .quick{grid-template-columns:minmax(0,1fr) 110px 128px}
+  .quick .btn{grid-column:auto}
+  .sec{margin-top:28px}
+  .ctl{width:150px}
+}
+@media (prefers-reduced-motion: reduce){
+  .flap.flip{animation:none}
+  .rail i{transition:none}
+  .toast{transition:opacity .1s}
+}
+
+/* ===== 日间（浅色）配色 —— 同一套版式，换成考勤卡的纸色 ===== */
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F2EDE0; --glow:#FFFCF1; --panel:#FBF7EC; --line:#D8CFB9;
+  --cream:#1F2A26; --muted:#6A766F; --ink-2:#5A665F; --ink-3:#6C7871;
+  --ink-4:#8B968F; --ink-5:#7C8982; --ink-6:#9AA49D;
+  --item:#2A342F; --notice:#4E5B54; --date-d:#41504A; --chip-ink:#465349;
+  --field-label:#2A342F; --ghost-ink:#39443D; --seg-ink:#5F6B64; --h2:#2A342F;
+  --amber:#8A5A12; --red:#A83B22;
+  --cta:#B4741C; --cta-ink:#FFF8E8; --cta-edge:#C9872B;
+  --warn-edge:#C58E33; --warn-bg:#F8EED8;
+  --off:#B0402A; --off-edge:#D8B6AC; --off-bg:#F8E4DE;
+  --salmon:#B04A2E; --salmon-soft:#B04A2E; --salmon-ink:#A83B22;
+  --salmon-hover:#9A3418; --salmon-hover2:#9A3418; --danger-edge:#C79E92;
+  --cny:#9A6C22; --cny-2:#6C7871; --ok:#4C7A3A;
+  --surface:#FBF7EC; --surface-focus:#FFFFFA; --surface-2:#F1EADA; --surface-3:#F0E9D7;
+  --edge:#CDC3AC; --edge-focus:#9C9277; --edge-hover:#B3A88F; --hover:#EBE4D2;
+  --hair:#D2C9B3; --dash-line:#C0B69E; --field-line:#DCD3BF;
+  --calc-edge:#DAD0BA; --calc-ink:#455048; --rail:#E2D9C3; --dot:#B3A88F;
+  --knob:#7C7054; --switch-1:#F3E4C4; --switch-2:#C89A4E;
+  --toast-bg:#222C28; --toast-edge:#3B4640; --toast-ink:#F2EDE0; --rate:#7C8982;
+  --flap-1:#EDE6D3; --flap-2:#E4DCC7; --flap-edge:#CFC5AC;
+  --card-1:#FDFAF1; --card-2:#F0E8D6; --card-edge:#D6CCB4;
+  --digit:#222C28; --digit-ghost:#9AA49A;
+}
+/* 浅色下这几处光影得反过来，否则卡片会脏 */
+:root[data-theme="light"] body::before{
+  background-image:
+    linear-gradient(rgba(90,70,30,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(90,70,30,.05) 1px, transparent 1px);
+}
+:root[data-theme="light"] .board{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9), inset 0 -10px 20px rgba(90,70,30,.07);
+}
+:root[data-theme="light"] .flap{text-shadow:0 1px 0 rgba(255,255,255,.8)}
+:root[data-theme="light"] .flap::after{
+  background:rgba(60,50,25,.16); box-shadow:0 1px 0 rgba(255,255,255,.6);
+}
+
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ========== 视图：主页面 ========== -->
+  <div class="view active" id="viewMain">
+
+    <header class="top">
+      <div class="brand">
+        <h1>牛马计算器</h1>
+        <span class="tagline">工位计时</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="pinBtn" aria-label="窗口置顶" title="窗口置顶">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9.6 3.6h4.8l-.5 5.3 2.9 2.9H7.2l2.9-2.9z"/>
+            <path d="M12 11.8v8.6"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="themeBtn" aria-label="切换日间/夜间" title="切到日间（浅色）">
+          <svg id="icoSun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4.3"/>
+            <path d="M12 1.9v2.5M12 19.6v2.5M1.9 12h2.5M19.6 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M19.4 4.6l-1.8 1.8M6.4 17.6l-1.8 1.8"/>
+          </svg>
+          <svg id="icoMoon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+        <button class="sponsor-btn" id="toSponsor" type="button" data-sponsor aria-label="赞助作者" title="请作者喝杯咖啡">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20.3s-7.3-4.4-7.3-9.4a4.2 4.2 0 0 1 7.3-2.8 4.2 4.2 0 0 1 7.3 2.8c0 5-7.3 9.4-7.3 9.4z"/>
+          </svg>
+          <span>赞助作者</span>
+        </button>
+        <button class="icon-btn" id="toSettings" aria-label="打开设置" title="设置">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3.5"/>
+            <path d="M9.97 2.82 L14.03 2.82 L14.26 5.06 L15.31 5.50 L17.05 4.07 L19.93 6.95 L18.50 8.69 L18.94 9.74 L21.18 9.97 L21.18 14.03 L18.94 14.26 L18.50 15.31 L19.93 17.05 L17.05 19.93 L15.31 18.50 L14.26 18.94 L14.03 21.18 L9.97 21.18 L9.74 18.94 L8.69 18.50 L6.95 19.93 L4.07 17.05 L5.50 15.31 L5.06 14.26 L2.82 14.03 L2.82 9.97 L5.06 9.74 L5.50 8.69 L4.07 6.95 L6.95 4.07 L8.69 5.50 L9.74 5.06 Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="notice" id="demoBar" hidden>
+      <span>现在用的是示例月薪 ¥8,000，算出来的数字还不是你的。点右上角齿轮改成你的实际月薪和上下班时间。</span>
+    </div>
+
+    <div class="grid">
+
+      <!-- 时间 + 倒计时 -->
+      <section>
+        <div class="time">
+          <div class="date">
+            <span class="d" id="dateText">—</span>
+            <span class="pt"></span>
+            <span id="weekText">—</span>
+          </div>
+          <div class="clock">
+            <span id="clockHM">00:00</span>
+            <span class="sec" id="clockS">00</span>
+          </div>
+        </div>
+
+        <div class="cd">
+          <div class="cd-head">
+            <span class="label" id="cdLabel">距离下班</span>
+            <span class="chip" id="phaseChip">—</span>
+          </div>
+          <div class="board" id="board">
+            <span class="flap">0</span><span class="flap">0</span>
+            <span class="colon">:</span>
+            <span class="flap">0</span><span class="flap">0</span>
+            <span class="colon">:</span>
+            <span class="flap">0</span><span class="flap">0</span>
+          </div>
+          <div class="cd-foot">
+            <span id="shiftText">—</span>
+            <span id="progressText">今日进度 0%</span>
+          </div>
+          <div class="rail"><i id="railFill"></i></div>
+        </div>
+        <div class="latebar" id="lateBar" hidden>
+          <span>今日迟到 <b id="lateMinText">0</b> 分钟</span>
+          <span class="sep">·</span>
+          <span id="lateCalcText">不计扣款</span>
+          <span class="sep">·</span>
+          <span id="lateDayText">本月第 1 天</span>
+        </div>
+        <div class="remind" id="remindBar" hidden><span id="remindText"></span></div>
+      </section>
+
+      <!-- 今日 + 支出 + 本月 -->
+      <section>
+        <div class="money first">
+          <div class="hd">
+            <span class="label">今日已赚</span>
+            <span class="rate" id="rateText">—</span>
+          </div>
+          <div class="amount lg"><span class="cny">¥</span><span id="todayAmt">0.00</span></div>
+          <div class="sub">
+            <span>今日支出 <span class="neg" id="todaySpend">−¥0.00</span></span>
+            <span>净到手 <span id="todayNet">¥0.00</span></span>
+          </div>
+        </div>
+
+        <div class="spend">
+          <div class="hd">
+            <span class="label">今日支出</span>
+            <span class="spend-total" id="spendTotal">¥0.00</span>
+          </div>
+          <div class="list" id="todayList"></div>
+          <form class="quick" id="quickForm" autocomplete="off">
+            <div class="qrow">
+              <input class="input" id="qName" type="text" maxlength="18" placeholder="做了什么，如咖啡、打车" />
+              <input class="input num" id="qAmt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="金额" />
+            </div>
+            <div class="crow">
+              <div class="cats" id="qCats" role="group" aria-label="支出分类"></div>
+              <button class="btn" type="submit">记一笔</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="money">
+          <div class="hd">
+            <span class="label">本月已赚</span>
+            <span class="rate" id="monthMeta">—</span>
+          </div>
+          <div class="amount md"><span class="cny">¥</span><span id="monthAmt">0.00</span><span class="of" id="monthOf">月薪 ¥0.00</span></div>
+          <div class="monthbar"><i id="monthRail"></i></div>
+          <div class="meta2">
+            <span>已赚到月薪 <b id="monthPct">—</b></span>
+            <span>已赚月薪 <b id="monthEarnedAmt">—</b></span>
+            <span>距发薪 <b id="payLeft">—</b></span>
+            <span>到手约 <b id="netMonth">—</b></span>
+          </div>
+          <div class="sub">
+            <span>日薪 <span id="dayWage">¥0.00</span></span>
+            <span>本月支出 <span class="neg" id="monthSpend">−¥0.00</span></span>
+            <span>净 <span id="monthNet">¥0.00</span></span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="foot">
+      <span>数据只保存在这台电脑上</span>
+      <span class="pt"></span>
+      <button class="flink" type="button" id="toHistory">历史月份</button>
+      <span class="pt"></span>
+      <button class="flink" type="button" data-sponsor>赞助作者</button>
+    </footer>
+  </div>
+
+  <!-- ========== 赞助作者弹窗 ========== -->
+  <div class="modal" id="sponsorModal" hidden>
+    <div class="mcard" role="dialog" aria-modal="true" aria-label="赞助作者">
+      <button class="mclose" type="button" id="sponsorClose" aria-label="关闭">×</button>
+      <div class="mhead">赞助作者</div>
+      <p class="mtext">这个工具算的是你每分钟值多少钱，也是你每分钟被拿走多少钱。如果它帮你少吃了点亏，可以扫码请作者喝杯咖啡；不打赏也完全不影响任何功能。</p>
+      <img class="mqr" id="sponsorQr" alt="微信赞助收款码" />
+      <p class="mnote" id="sponsorNote">微信扫码 · 金额随意 · 量力而行</p>
+    </div>
+  </div>
+
+  <!-- ========== 视图：设置 ========== -->
+  <div class="view" id="viewSettings">
+
+    <header class="top">
+      <button class="icon-btn" id="backBtn" aria-label="返回主页面">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 5l-7 7 7 7"/>
+        </svg>
+      </button>
+      <div class="brand"><h1>设置</h1></div>
+      <span class="save" id="saveState">改动即时保存</span>
+    </header>
+
+    <!-- 薪资 -->
+    <section class="sec">
+      <h2>薪资</h2>
+      <p class="hint">月薪先除以「算薪日」得到日薪，再按每日工时摊到每一秒。请假按日薪扣减本月已赚。绩效工资在这里填一次即可，迟到扣款选「固定 + 绩效」时，固定工资自动取「月薪 − 绩效工资」。</p>
+
+      <div class="field">
+        <label for="fSalary">月薪（元）</label>
+        <div class="ctl"><input class="input num" id="fSalary" type="number" min="0" step="100" inputmode="decimal" /></div>
+      </div>
+
+      <div class="field" id="rowBasePerf">
+        <label for="fBasePerf">绩效工资（元/月）</label>
+        <div class="ctl"><input class="input num" id="fBasePerf" type="number" min="0" step="100" inputmode="decimal" /></div>
+      </div>
+
+      <div class="field">
+        <label>当月算薪日</label>
+        <div class="seg" role="group" aria-label="算薪日来源">
+          <button type="button" class="seg-btn" id="segAuto">自动</button>
+          <button type="button" class="seg-btn" id="segManual">自定</button>
+        </div>
+      </div>
+
+      <div class="field" id="rowPayDays">
+        <label for="fPayDays">算薪日（天）</label>
+        <div class="ctl"><input class="input num" id="fPayDays" type="number" min="1" max="31" step="1" inputmode="numeric" /></div>
+      </div>
+
+      <div class="field">
+        <label for="fLeave">当月请假天数</label>
+        <div class="ctl"><input class="input num" id="fLeave" type="number" min="0" step="0.5" inputmode="decimal" /></div>
+      </div>
+
+      <div class="field">
+        <label for="fPayday">发薪日（每月几号）</label>
+        <div class="ctl"><input class="input num" id="fPayday" type="number" min="1" max="31" step="1" inputmode="numeric" /></div>
+      </div>
+
+      <div class="field">
+        <label for="fAllWeek">周末也算上班</label>
+        <label class="switch">
+          <input type="checkbox" id="fAllWeek" />
+          <span class="track"></span><span class="knob"></span>
+        </label>
+      </div>
+
+      <div class="calc" id="calcInfo"></div>
+
+      <div class="subt">到手工资</div>
+      <p class="hint">扣掉个人社保、公积金和个税之后才是能花的钱。个税按月度税率表估算，够看个大概。</p>
+
+      <div class="field">
+        <label for="fSocial">社保个人比例（%）</label>
+        <div class="ctl"><input class="input num" id="fSocial" type="number" min="0" max="30" step="0.1" inputmode="decimal" /></div>
+      </div>
+
+      <div class="field">
+        <label for="fFund">公积金个人比例（%）</label>
+        <div class="ctl"><input class="input num" id="fFund" type="number" min="0" max="20" step="0.5" inputmode="decimal" /></div>
+      </div>
+
+      <div class="field">
+        <label for="fTaxDeduct">专项附加扣除（元/月）</label>
+        <div class="ctl"><input class="input num" id="fTaxDeduct" type="number" min="0" step="100" inputmode="decimal" /></div>
+      </div>
+
+      <div class="calc" id="netInfo"></div>
+    </section>
+
+    <!-- 工时 -->
+    <section class="sec">
+      <h2>上下班时间</h2>
+      <p class="hint">上午和下午之间的空档不算工时，也不计收入。</p>
+      <div class="times">
+        <div class="trow">
+          <span class="lab">上午</span>
+          <input class="input time" type="time" id="fMStart" />
+          <span class="dash">至</span>
+          <input class="input time" type="time" id="fMEnd" />
+        </div>
+        <div class="trow">
+          <span class="lab">下午</span>
+          <input class="input time" type="time" id="fAStart" />
+          <span class="dash">至</span>
+          <input class="input time" type="time" id="fAEnd" />
+        </div>
+      </div>
+      <p class="warnline" id="timeWarn" hidden>下班时间要晚于上班时间，否则当天算不出工时。</p>
+      <div class="calc" id="timeInfo"></div>
+    </section>
+
+    <!-- 迟到 -->
+    <section class="sec">
+      <h2>迟到</h2>
+      <p class="hint">比上午上班时间晚到，按分钟扣钱，宽限内不扣。扣款方式二选一：① 每分钟工资 × 倍率；② 扣款 =（固定工资 ＋ 绩效工资 × 绩效系数）×（迟到分钟 ÷ 60 ÷ 每日工时）÷ 应出勤天数。其中固定工资自动取「月薪 − 绩效工资」，每日工时自动按上面设置的上下班时间算，都不用再填。今天填的分钟数会按天留档，本月迟到天数自动累计，跨月归零。</p>
+
+      <div class="field">
+        <label for="fLate">今日迟到（分钟）</label>
+        <div class="ctl numrow">
+          <input class="input num" id="fLate" type="number" min="0" step="1" inputmode="numeric" />
+          <button class="inline-btn" type="button" id="lateNow">按现在算</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fLateGrace">迟到宽限（分钟）</label>
+        <div class="ctl"><input class="input num" id="fLateGrace" type="number" min="0" step="1" inputmode="numeric" /></div>
+      </div>
+
+      <div class="field">
+        <label>扣款方式</label>
+        <div class="seg" role="group" aria-label="迟到扣款方式">
+          <button type="button" class="seg-btn" id="segLateRate">按分钟 × 倍率</button>
+          <button type="button" class="seg-btn" id="segLatePerf">固定 + 绩效</button>
+        </div>
+      </div>
+
+      <div class="field" id="rowLateRate">
+        <label for="fLateRate">扣款倍率（倍）</label>
+        <div class="ctl"><input class="input num" id="fLateRate" type="number" min="0" step="0.5" inputmode="decimal" /></div>
+      </div>
+
+      <div class="field" id="rowPerfCoef">
+        <label for="fPerfCoef">绩效系数</label>
+        <div class="ctl"><input class="input num" id="fPerfCoef" type="number" min="0" step="0.1" inputmode="decimal" /></div>
+      </div>
+
+      <div class="calc" id="lateInfo"></div>
+
+      <div class="latehead">
+        <div class="calc" id="lateMonth"></div>
+        <button class="inline-btn" type="button" id="lateCalBtn" aria-expanded="false">按天补记</button>
+      </div>
+
+      <div class="calwrap" id="lateCalWrap" hidden>
+        <div class="cal" id="lateCal"></div>
+        <div class="caledit" id="lateCalEdit" hidden>
+          <span id="lateCalLabel">选一天</span>
+          <input class="input num" id="lateCalInput" type="number" min="0" step="1" inputmode="numeric" />
+          <span>分钟</span>
+          <button class="inline-btn" type="button" id="lateCalSave">保存</button>
+          <button class="inline-btn" type="button" id="lateCalClear">清除这天</button>
+        </div>
+        <div class="calnote">点某一天补记那天迟到多少分钟；红框是已记录的日子，角标是分钟数。今天及以前的日子可点。</div>
+      </div>
+
+      <div style="margin-top:10px;text-align:right">
+        <button class="inline-btn" type="button" id="lateClear">清空本月迟到记录</button>
+      </div>
+    </section>
+
+    <!-- 支出 -->
+    <section class="sec">
+      <h2>支出记录</h2>
+      <p class="hint">每记一笔「做了什么事、花了多少元」，主页面会把它从当天收入里扣掉。</p>
+      <div class="catbars" id="catWrap" hidden>
+        <div class="hd"><span class="label">本月分类占比</span><span class="rate" id="catTotal">—</span></div>
+        <div id="catBars"></div>
+      </div>
+      <div class="exps" id="expList"></div>
+      <form class="exp-form" id="expForm" autocomplete="off">
+        <div class="exp-row">
+          <input class="input" id="fExpName" type="text" maxlength="18" placeholder="做了什么" />
+          <input class="input num" id="fExpAmt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="金额" />
+        </div>
+        <div class="exp-row2">
+          <input class="input time" id="fExpDate" type="date" />
+          <select class="input" id="fExpCat" aria-label="支出分类"></select>
+          <button class="btn" type="submit">加一笔</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="sec">
+      <h2>提醒</h2>
+      <p class="hint">下班前 30 分钟、10 分钟、1 分钟各提醒一次，到点提示一次。</p>
+      <div class="field">
+        <label for="fRemind">下班前提醒</label>
+        <label class="switch">
+          <input type="checkbox" id="fRemind" />
+          <span class="track"></span><span class="knob"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>数据</h2>
+      <p class="hint">数据只存在这台电脑上。换电脑或重装前，先备份一份 JSON。</p>
+      <div class="btnrow">
+        <button class="ghost" type="button" id="btnBackup">备份到文件</button>
+        <button class="ghost" type="button" id="btnRestore">从备份恢复</button>
+      </div>
+      <div class="btnrow">
+        <button class="ghost" type="button" id="btnCsv">导出本月账单 CSV</button>
+        <button class="ghost" type="button" id="btnFolder">打开数据文件夹</button>
+      </div>
+      <p class="hint" id="dataPath">备份和账单会存到你选的位置</p>
+    </section>
+
+    <section class="sec">
+      <button class="ghost" type="button" id="resetBtn">恢复默认设置</button>
+      <div class="confirmbar" id="resetBar" hidden>
+        <p class="hint">确认恢复？会清掉月薪、工时、算薪日、请假和全部支出记录。</p>
+        <div class="confirmbtns">
+          <button class="ghost danger" type="button" id="resetYes">确认恢复</button>
+          <button class="ghost" type="button" id="resetNo">取消</button>
+        </div>
+      </div>
+      <p class="hint">恢复后回到示例数据，可以重新填写。</p>
+    </section>
+  </div>
+
+</div>
+
+<!-- ========== 视图：历史月份 ========== -->
+  <div class="view" id="viewHistory">
+   <div class="wrap">
+
+    <header class="top">
+      <button class="icon-btn" id="backBtn2" aria-label="返回主页面">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 5l-7 7 7 7"/>
+        </svg>
+      </button>
+      <div class="brand"><h1>历史月份</h1></div>
+      <span class="save">只读</span>
+    </header>
+
+    <div id="hEmpty" class="notice" hidden>
+      <span>还没有历史月份。这个月过完，或者有支出记录之后，这里就会出现可翻看的月份。</span>
+    </div>
+
+    <div id="hBody" hidden>
+      <div class="hm">
+        <button class="icon-btn" id="hPrev" aria-label="上一个月">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 5l-7 7 7 7"/>
+          </svg>
+        </button>
+        <div class="mid">
+          <div class="hmlabel" id="hLabel">—</div>
+          <div class="meta2" id="hCount">—</div>
+        </div>
+        <button class="icon-btn" id="hNext" aria-label="下一个月">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="money first">
+        <div class="hd">
+          <span class="label">该月已赚</span>
+          <span class="rate" id="hMeta">—</span>
+        </div>
+        <div class="amount lg"><span class="cny">¥</span><span id="hEarned">—</span></div>
+        <div class="sub">
+          <span>该月支出 <span class="neg" id="hSpend">—</span></span>
+          <span>净 <span id="hNet">—</span></span>
+        </div>
+      </div>
+
+      <div class="spend">
+        <div class="hd"><span class="label">支出明细</span></div>
+        <div class="list" id="hList"></div>
+      </div>
+
+      <div class="btnrow">
+        <button class="ghost" type="button" id="hCsv">导出这个月 CSV</button>
+      </div>
+    </div>
+
+   </div>
+  </div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===== 存储 ===== */
+var KEY = "niuma_calc_v1";
+var DEF = {
+  salary: 8000,
+  morningStart: "09:00", morningEnd: "12:00",
+  afternoonStart: "13:30", afternoonEnd: "18:00",
+  leaveDays: 0, payDaysMode: "auto", payDaysManual: 22,
+  workAllWeek: false, expenses: [], theme: "dark",
+  payday: 15, socialRate: 10.5, fundRate: 7, taxDeduct: 0,
+  remind: true, onTop: false, history: [], firedDate: "", fired: [],
+  lateMin: 0, lateGrace: 5, lateRate: 1, lateDate: "", lateLog: {},
+  lateMode: "rate", baseFixed: 0, basePerf: 0, perfCoef: 1, hoursDay: 7.5,
+  __demo: true
+};
+var cfg = load();
+var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+function load(){
+  var raw = null;
+  try { raw = JSON.parse(localStorage.getItem(KEY) || "null"); } catch(e){ raw = null; }
+  if(!raw || typeof raw !== "object"){ return clone(DEF); }
+  var c = {};
+  for(var k in DEF){ c[k] = (raw[k] !== undefined) ? raw[k] : DEF[k]; }
+  if(!Array.isArray(c.expenses)) c.expenses = [];
+  if(!c.lateLog || typeof c.lateLog !== "object" || Array.isArray(c.lateLog)) c.lateLog = {};
+  c.__demo = (raw.__demo === undefined) ? false : !!raw.__demo;
+  return c;
+}
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch(e){} }
+
+/* ===== 日间 / 夜间 ===== */
+function applyTheme(){
+  var t = (cfg.theme === "light") ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", t);
+  var btn = $("#themeBtn");
+  if(!btn) return;
+  var toLight = (t === "dark");
+  btn.title = toLight ? "切到日间（浅色）" : "切到夜间（深色）";
+  btn.setAttribute("aria-label", btn.title);
+}
+
+/* ===== 工具 ===== */
+function $(s, r){ return (r || document).querySelector(s); }
+function $all(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+function hm(s){ var p = String(s || "00:00").split(":"); return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0); }
+function dateStr(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function money(n){
+  if(!isFinite(n)) n = 0;
+  return (Math.round(n * 100) / 100).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function yuan(n){ return (n < 0 ? "−¥" : "¥") + money(Math.abs(n)); }
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+  });
+}
+function setText(id, v){ var el = $(id); if(el && el.textContent !== v) el.textContent = v; }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+var WEEK = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+function isoWeek(d){
+  var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  var day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  var y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil((((t - y0) / 86400000) + 1) / 7);
+}
+function daysInMonth(y, m){ return new Date(y, m + 1, 0).getDate(); }
+function isWorkday(d){ return cfg.workAllWeek ? true : (d.getDay() >= 1 && d.getDay() <= 5); }
+function countWorkdays(y, m, from, to){
+  var n = 0;
+  for(var day = from; day <= to; day++){ if(isWorkday(new Date(y, m, day))) n++; }
+  return n;
+}
+
+/* ===== 计算 ===== */
+function metrics(now){
+  var mS = hm(cfg.morningStart), mE = hm(cfg.morningEnd);
+  var aS = hm(cfg.afternoonStart), aE = hm(cfg.afternoonEnd);
+  var mLen = Math.max(0, mE - mS), aLen = Math.max(0, aE - aS);
+  var dLen = mLen + aLen;
+
+  var y = now.getFullYear(), mo = now.getMonth();
+  var wd = isWorkday(now);
+
+  var autoDays = countWorkdays(y, mo, 1, daysInMonth(y, mo));
+  var payDays = (cfg.payDaysMode === "manual")
+    ? Math.max(0, parseFloat(cfg.payDaysManual) || 0)
+    : autoDays;
+
+  var salary = Math.max(0, parseFloat(cfg.salary) || 0);
+  var dailyWage = payDays > 0 ? salary / payDays : 0;
+  var perMin = dLen > 0 ? dailyWage / dLen : 0;
+
+  var nowMin = now.getHours() * 60 + now.getMinutes() + (now.getSeconds() + now.getMilliseconds() / 1000) / 60;
+  var elapsed = 0;
+  if(wd){
+    elapsed = Math.min(Math.max(nowMin - mS, 0), mLen) + Math.min(Math.max(nowMin - aS, 0), aLen);
+  }
+  var lateRaw = Math.max(0, Math.round(parseFloat(cfg.lateMin) || 0));
+  var grace = Math.max(0, Math.round(parseFloat(cfg.lateGrace) || 0));
+  var lateRate = Math.max(0, parseFloat(cfg.lateRate) || 0);
+  var lateMin = wd ? lateRaw : 0;
+  var lateDeductMin = Math.max(0, lateMin - grace);
+
+  /* 扣款单价：两种口径 */
+  var perfMode = (cfg.lateMode === "perf");
+  var basePerf = Math.max(0, parseFloat(cfg.basePerf) || 0);
+  var perfCoef = Math.max(0, parseFloat(cfg.perfCoef) || 0);
+  /* 每日工时不再单独填：直接由设置的上午/下午上班时间算出来 */
+  var hoursDay = dLen > 0 ? dLen / 60 : 7.5;
+  /* 固定工资不单独填：直接取「月薪 − 绩效工资」 */
+  var baseFixed = Math.max(0, salary - basePerf);
+  var basis = baseFixed + basePerf * perfCoef;
+  var deductPerMin = perMin;
+  if(perfMode){
+    deductPerMin = (payDays > 0) ? basis / payDays / hoursDay / 60 : 0;
+  }
+  var deductRateFactor = perfMode ? 1 : lateRate;
+  var lateDeduct = lateDeductMin * deductPerMin * deductRateFactor;
+  var earnedToday = Math.max(0, elapsed * perMin - lateDeduct);
+
+  var phase, label, remainSec, chipText, chipClass = "";
+  if(!wd){
+    phase = "offday"; label = "今天休息"; remainSec = 0; chipText = "休息日"; chipClass = "off";
+  } else if(nowMin >= aE){
+    phase = "done"; label = "今天已下班"; remainSec = 0; chipText = "已下班"; chipClass = "off";
+  } else if(nowMin < mS){
+    phase = "before"; label = "距离上班"; remainSec = (mS - nowMin) * 60; chipText = "还没开工";
+  } else {
+    phase = (nowMin < mE) ? "morning" : ((nowMin < aS) ? "lunch" : "work");
+    label = "距离下班"; remainSec = (aE - nowMin) * 60;
+    chipText = phase === "morning" ? "上午班中" : (phase === "lunch" ? "午休中" : "下午班中");
+    if(phase === "lunch") chipClass = "warn";
+    if(phase === "morning" && lateMin > 0){ chipText = "迟到 " + lateMin + " 分"; chipClass = "off"; }
+  }
+
+  var t = dateStr(now), ym = y + "-" + pad(mo + 1);
+
+  /* 本月迟到统计：以「每天一条记录」为准 */
+  var lmap = {};
+  for(var lk in cfg.lateLog){
+    if(!cfg.lateLog.hasOwnProperty(lk)) continue;
+    var lv = Math.max(0, Math.round(parseFloat(cfg.lateLog[lk]) || 0));
+    if(lv > 0) lmap[lk] = lv;
+  }
+  if(lateMin > 0) lmap[t] = lateMin; else delete lmap[t];
+  var lateDays = 0, lateSum = 0, lateDeductMonth = 0;
+  for(var lk2 in lmap){
+    if(!lmap.hasOwnProperty(lk2)) continue;
+    if(lk2.slice(0, 7) !== ym) continue;
+    lateDays++;
+    lateSum += lmap[lk2];
+    lateDeductMonth += Math.max(0, lmap[lk2] - grace) * deductPerMin * deductRateFactor;
+  }
+
+  /* 本月已赚：今天之前各天的迟到扣款也要算进去（今天那部分已在 earnedToday 里扣过） */
+  var completedDays = countWorkdays(y, mo, 1, now.getDate() - 1);
+  var leave = Math.max(0, parseFloat(cfg.leaveDays) || 0);
+  var latePastDeduct = Math.max(0, lateDeductMonth - lateDeduct);
+  var monthEarned = Math.max(0, (completedDays - leave) * dailyWage + earnedToday - latePastDeduct);
+
+  var todayExp = 0, monthExp = 0;
+  for(var i = 0; i < cfg.expenses.length; i++){
+    var e = cfg.expenses[i];
+    var a = Math.max(0, parseFloat(e.amount) || 0);
+    if((e.date || "") === t) todayExp += a;
+    if((e.date || "").slice(0, 7) === ym) monthExp += a;
+  }
+
+  return {
+    mS: mS, mE: mE, aS: aS, aE: aE, mLen: mLen, aLen: aLen, dLen: dLen,
+    wd: wd, phase: phase, label: label, remainSec: remainSec,
+    chipText: chipText, chipClass: chipClass,
+    payDays: payDays, autoDays: autoDays, salary: salary, dailyWage: dailyWage,
+    perMin: perMin, perSec: dLen > 0 ? dailyWage / (dLen * 60) : 0,
+    lateMin: lateMin, lateGrace: grace, lateRate: lateRate,
+    lateDeductMin: lateDeductMin, lateDeduct: lateDeduct,
+    latePerfMode: perfMode, lateBasis: basis, lateDeductPerMin: deductPerMin,
+    lateHoursDay: hoursDay, latePerfCoef: perfCoef,
+    lateBaseFixed: baseFixed, lateBasePerf: basePerf,
+    lateDays: lateDays, lateSum: lateSum, lateDeductMonth: lateDeductMonth,
+    earnedToday: earnedToday, completedDays: completedDays,
+    monthEarned: monthEarned, leave: leave,
+    todayExp: todayExp, monthExp: monthExp,
+    progress: dLen > 0 ? Math.min(1, Math.max(0, elapsed / dLen)) : 0
+  };
+}
+
+/* ===== 渲染：主页面 ===== */
+var flaps = $all(".flap");
+
+function flip(el){
+  if(reduceMotion) return;
+  el.classList.remove("flip");
+  void el.offsetWidth;
+  el.classList.add("flip");
+}
+
+function renderTime(now){
+  setText("#dateText", now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日 " + WEEK[now.getDay()]);
+  setText("#weekText", "第 " + isoWeek(now) + " 周");
+  setText("#clockHM", pad(now.getHours()) + ":" + pad(now.getMinutes()));
+  setText("#clockS", pad(now.getSeconds()));
+}
+
+function renderBoard(m){
+  var ds = null;
+  if(m.phase !== "offday"){
+    var sec = Math.max(0, Math.floor(m.remainSec));
+    ds = pad(Math.floor(sec / 3600)) + pad(Math.floor((sec % 3600) / 60)) + pad(sec % 60);
+  }
+  for(var i = 0; i < 6; i++){
+    var ch = ds ? ds.charAt(i) : "–";
+    var cell = flaps[i];
+    if(cell && cell.textContent !== ch){ cell.textContent = ch; flip(cell); }
+  }
+  setText("#cdLabel", m.label);
+
+  var chip = $("#phaseChip");
+  if(chip){
+    chip.textContent = m.chipText;
+    chip.className = "chip" + (m.chipClass ? " " + m.chipClass : "");
+  }
+  var board = $("#board");
+  if(board) board.classList.toggle("dim", m.phase === "offday");
+
+  var fill = $("#railFill");
+  if(fill) fill.style.width = (m.progress * 100).toFixed(1) + "%";
+  setText("#progressText", "今日进度 " + Math.round(m.progress * 100) + "%");
+  setText("#shiftText", "上午 " + cfg.morningStart + "–" + cfg.morningEnd + " · 下午 " + cfg.afternoonStart + "–" + cfg.afternoonEnd);
+}
+
+function renderMoney(m){
+  setText("#todayAmt", money(m.earnedToday));
+  setText("#monthAmt", money(m.monthEarned));
+  setText("#todaySpend", "−¥" + money(m.todayExp));
+  setText("#spendTotal", "¥" + money(m.todayExp));
+  setText("#todayNet", yuan(m.earnedToday - m.todayExp));
+  setText("#monthSpend", "−¥" + money(m.monthExp));
+  setText("#monthNet", yuan(m.monthEarned - m.monthExp));
+  setText("#dayWage", "¥" + money(m.dailyWage));
+  var attended = Math.max(0, m.completedDays - m.leave);
+  var metaTxt = "出勤 " + attended + " 天";
+  if(m.leave > 0) metaTxt += " · 请假 " + m.leave + " 天";
+  if(m.lateDays > 0) metaTxt += " · 迟到 " + m.lateDays + " 天";
+  setText("#monthMeta", metaTxt);
+  setText("#rateText", m.perSec > 0 ? "¥" + m.perSec.toFixed(4) + " / 秒" : "未填月薪");
+}
+
+function tick(){
+  ensureLate();
+  var now = new Date();
+  var m = metrics(now);
+  renderTime(now);
+  renderBoard(m);
+  renderMoney(m);
+  renderExtra(m);
+  renderLate(m);
+  checkRemind(m, now);
+}
+
+function renderExpenses(){
+  var now = new Date();
+  var t = dateStr(now);
+  var todays = cfg.expenses.filter(function(e){ return e.date === t; });
+
+  var html = "";
+  if(!todays.length){
+    html = '<div class="empty">今天还没记支出。省下来的也算赚到。</div>';
+  } else {
+    todays.slice().reverse().forEach(function(e){
+      html += '<div class="item"><span class="name">' + tagHtml(e.cat) + esc(e.name) + '</span><span class="amt">−¥' + money(e.amount) + '</span></div>';
+    });
+  }
+  $("#todayList").innerHTML = html;
+
+  var all = cfg.expenses.slice().sort(function(a, b){
+    return String(b.date || "").localeCompare(String(a.date || ""));
+  });
+  var h2 = "";
+  if(!all.length){
+    h2 = '<div class="empty">还没有记录</div>';
+  } else {
+    all.forEach(function(e){
+      h2 += '<div class="exp">'
+        + '<span class="d">' + esc(String(e.date || "").slice(5)) + '</span>'
+        + '<span class="n">' + tagHtml(e.cat) + esc(e.name) + '</span>'
+        + '<span class="a">−¥' + money(e.amount) + '</span>'
+        + '<button class="del" type="button" data-del="' + esc(e.id) + '" aria-label="删除这一笔">×</button>'
+        + '</div>';
+    });
+  }
+  $("#expList").innerHTML = h2;
+}
+
+/* ===== 设置视图 ===== */
+function applyMode(){
+  var manual = cfg.payDaysMode === "manual";
+  var b1 = $("#segAuto"), b2 = $("#segManual");
+  if(b1){ b1.className = "seg-btn" + (manual ? "" : " on"); b1.setAttribute("aria-pressed", manual ? "false" : "true"); }
+  if(b2){ b2.className = "seg-btn" + (manual ? " on" : ""); b2.setAttribute("aria-pressed", manual ? "true" : "false"); }
+  var row = $("#rowPayDays");
+  if(row) row.hidden = !manual;
+}
+
+/* 迟到扣款方式：按分钟×倍率 / 固定+绩效 */
+function applyLateMode(){
+  var perf = (cfg.lateMode === "perf");
+  var b1 = $("#segLateRate"), b2 = $("#segLatePerf");
+  if(b1){ b1.className = "seg-btn" + (perf ? "" : " on"); b1.setAttribute("aria-pressed", perf ? "false" : "true"); }
+  if(b2){ b2.className = "seg-btn" + (perf ? " on" : ""); b2.setAttribute("aria-pressed", perf ? "true" : "false"); }
+  var rows = { rowLateRate: !perf, rowPerfCoef: perf };
+  for(var id in rows){
+    if(!rows.hasOwnProperty(id)) continue;
+    var el = $("#" + id);
+    if(el) el.hidden = !rows[id];
+  }
+}
+
+function syncSettings(){
+  $("#fSalary").value = (cfg.salary || cfg.salary === 0) ? cfg.salary : "";
+  $("#fPayDays").value = cfg.payDaysManual;
+  $("#fLeave").value = cfg.leaveDays;
+  $("#fAllWeek").checked = !!cfg.workAllWeek;
+  $("#fMStart").value = cfg.morningStart;
+  $("#fMEnd").value = cfg.morningEnd;
+  $("#fAStart").value = cfg.afternoonStart;
+  $("#fAEnd").value = cfg.afternoonEnd;
+  $("#fExpDate").value = dateStr(new Date());
+  applyMode();
+  updateCalc();
+  applyLateMode();
+  var cw = $("#lateCalWrap");
+  if(cw && !cw.hidden) calRender();
+}
+
+function updateCalc(){
+  var now = new Date();
+  var m = metrics(now);
+
+  var hh = Math.floor(m.dLen / 60), mm = m.dLen % 60;
+  var durText = hh + " 小时" + (mm ? " " + mm + " 分" : "");
+  var invalid = m.dLen <= 0;
+  var warn = $("#timeWarn");
+  if(warn) warn.hidden = !invalid;
+
+  var txt = "";
+  txt += "本月工作日 <b>" + m.autoDays + " 天</b>（" + (cfg.workAllWeek ? "含周末" : "周一至周五") + "）";
+  txt += " · 本次算薪 <b>" + (m.payDays % 1 === 0 ? m.payDays : m.payDays.toFixed(1)) + " 天</b><br>";
+  if(m.salary > 0 && m.dailyWage > 0){
+    txt += "日薪 <b>¥" + money(m.dailyWage) + "</b> · 时薪 <b>¥" + money(m.dailyWage / (m.dLen / 60)) + "</b>";
+    txt += " · 每分钟 <b>¥" + money(m.perMin) + "</b> · 每秒 <b>¥" + m.perSec.toFixed(4) + "</b>";
+  } else {
+    txt += "把月薪和算薪日填上，才能算出日薪和每秒收入";
+  }
+  if(m.leave > 0 && m.dailyWage > 0){
+    txt += "<br>请假 " + m.leave + " 天，本月扣 <b>¥" + money(m.leave * m.dailyWage) + "</b>";
+  }
+  $("#calcInfo").innerHTML = txt;
+
+  var tinfo = "每日工时 <b>" + durText + "</b>";
+  if(invalid){
+    tinfo += " · 时段设置有误";
+  } else {
+    tinfo += " · 午间空档 " + Math.max(0, m.aS - m.mE) + " 分钟不计收入";
+    tinfo += "<br>当前状态：<b>" + m.chipText + "</b>";
+  }
+  $("#timeInfo").innerHTML = tinfo;
+}
+
+function markSaved(){
+  var s = $("#saveState");
+  if(!s) return;
+  s.classList.add("on");
+  clearTimeout(markSaved._t);
+  markSaved._t = setTimeout(function(){ s.classList.remove("on"); }, 1400);
+}
+
+function syncDemo(){
+  var bar = $("#demoBar");
+  if(bar) bar.hidden = !cfg.__demo;
+}
+
+function touch(){
+  cfg.__demo = false;
+  save();
+  syncDemo();
+  updateCalc();
+  renderExpenses();
+  tick();
+  markSaved();
+}
+
+/* ===== Toast ===== */
+var toastTimer;
+function toast(msg){
+  var t = $("#toast");
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1900);
+}
+
+/* ===== 路由 ===== */
+function route(){
+  var hash = location.hash || "";
+  var isSettings = hash.indexOf("settings") >= 0;
+  var isHistory = hash.indexOf("history") >= 0;
+  $("#viewMain").classList.toggle("active", !isSettings && !isHistory);
+  $("#viewSettings").classList.toggle("active", isSettings);
+  $("#viewHistory").classList.toggle("active", isHistory);
+  if(isSettings){ syncSettings(); syncExtra(); }
+  if(isHistory){ renderHistory(); }
+  window.scrollTo(0, 0);
+}
+
+/* ===== 事件 ===== */
+$("#toSettings").addEventListener("click", function(){ location.hash = "#/settings"; });
+$("#backBtn").addEventListener("click", function(){ location.hash = "#/"; });
+window.addEventListener("hashchange", route);
+
+document.addEventListener("click", function(ev){
+  var g = ev.target.closest ? ev.target.closest("[data-goto]") : null;
+  if(g){ ev.preventDefault(); location.hash = "#/" + g.getAttribute("data-goto"); }
+});
+
+document.addEventListener("keydown", function(ev){
+  if(ev.key === "Escape" && (location.hash || "").indexOf("settings") >= 0){ location.hash = "#/"; }
+});
+
+$("#fSalary").addEventListener("input", function(){
+  var v = parseFloat(this.value);
+  cfg.salary = isNaN(v) ? 0 : Math.max(0, v);
+  touch();
+});
+$("#fLeave").addEventListener("input", function(){
+  var v = parseFloat(this.value);
+  cfg.leaveDays = isNaN(v) ? 0 : Math.max(0, v);
+  touch();
+});
+$("#fPayDays").addEventListener("input", function(){
+  var v = parseInt(this.value, 10);
+  cfg.payDaysManual = isNaN(v) ? 0 : Math.min(31, Math.max(1, v));
+  touch();
+});
+[["fMStart","morningStart"],["fMEnd","morningEnd"],["fAStart","afternoonStart"],["fAEnd","afternoonEnd"]].forEach(function(pair){
+  $("#" + pair[0]).addEventListener("input", function(){
+    if(this.value){ cfg[pair[1]] = this.value; touch(); }
+  });
+  $("#" + pair[0]).addEventListener("change", function(){
+    if(this.value){ cfg[pair[1]] = this.value; touch(); }
+  });
+});
+$("#fAllWeek").addEventListener("change", function(){
+  cfg.workAllWeek = this.checked;
+  touch();
+});
+$("#segAuto").addEventListener("click", function(){
+  if(cfg.payDaysMode !== "auto"){ cfg.payDaysMode = "auto"; applyMode(); touch(); }
+});
+$("#segManual").addEventListener("click", function(){
+  if(cfg.payDaysMode !== "manual"){ cfg.payDaysMode = "manual"; applyMode(); touch(); }
+});
+
+/* 记一笔（主页面） */
+$("#quickForm").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var name = $("#qName").value.trim();
+  var amt = parseFloat($("#qAmt").value);
+  if(!(amt > 0)){ toast("先填一个大于 0 的金额"); $("#qAmt").focus(); return; }
+  cfg.expenses.push({ id: uid(), name: name || "未记录事项", amount: amt, date: dateStr(new Date()), cat: qCat });
+  cfg.__demo = false;
+  save(); syncDemo(); renderExpenses(); tick(); markSaved();
+  $("#qName").value = "";
+  $("#qAmt").value = "";
+  $("#qName").focus();
+  toast("已记下：" + (name || "未记录事项") + " −¥" + money(amt));
+});
+
+/* 加一笔（设置） */
+$("#expForm").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var name = $("#fExpName").value.trim();
+  var amt = parseFloat($("#fExpAmt").value);
+  var d = $("#fExpDate").value || dateStr(new Date());
+  var cat = $("#fExpCat") && $("#fExpCat").value ? $("#fExpCat").value : "other";
+  if(!(amt > 0)){ toast("先填一个大于 0 的金额"); $("#fExpAmt").focus(); return; }
+  cfg.expenses.push({ id: uid(), name: name || "未记录事项", amount: amt, date: d, cat: cat });
+  cfg.__demo = false;
+  save(); syncDemo(); renderExpenses(); tick(); markSaved();
+  $("#fExpName").value = "";
+  $("#fExpAmt").value = "";
+  toast("已加入：" + (name || "未记录事项") + " −¥" + money(amt));
+});
+
+$("#expList").addEventListener("click", function(ev){
+  var btn = ev.target.closest ? ev.target.closest("[data-del]") : null;
+  if(!btn) return;
+  var id = btn.getAttribute("data-del");
+  cfg.expenses = cfg.expenses.filter(function(x){ return x.id !== id; });
+  save(); renderExpenses(); tick(); markSaved();
+  toast("已删除这一笔");
+});
+
+$("#resetBtn").addEventListener("click", function(){
+  $("#resetBtn").hidden = true;
+  $("#resetBar").hidden = false;
+});
+
+$("#resetNo").addEventListener("click", function(){
+  $("#resetBar").hidden = true;
+  $("#resetBtn").hidden = false;
+});
+
+$("#resetYes").addEventListener("click", function(){
+  cfg = clone(DEF);
+  save(); syncSettings(); syncDemo(); renderExpenses(); tick();
+  $("#resetBar").hidden = true;
+  $("#resetBtn").hidden = false;
+  toast("已恢复默认设置");
+});
+
+$("#themeBtn").addEventListener("click", function(){
+  cfg.theme = (cfg.theme === "light") ? "dark" : "light";
+  applyTheme();
+  save(); markSaved();
+  toast(cfg.theme === "light" ? "日间模式" : "夜间模式");
+});
+
+/* ================= 新增功能 ================= */
+
+/* 支出分类 */
+var CATS = [
+  { k: "coffee", n: "咖啡" },
+  { k: "meal", n: "外卖" },
+  { k: "commute", n: "通勤" },
+  { k: "other", n: "其他" }
+];
+var qCat = "coffee";
+function catName(k){
+  for(var i = 0; i < CATS.length; i++){ if(CATS[i].k === k) return CATS[i].n; }
+  return "其他";
+}
+function tagHtml(k){ return '<span class="tag">' + catName(k || "other") + '</span>'; }
+function renderCatBtns(){
+  var box = $("#qCats");
+  if(!box) return;
+  var html = "";
+  for(var i = 0; i < CATS.length; i++){
+    var c = CATS[i];
+    html += '<button type="button" class="catbtn' + (qCat === c.k ? " on" : "") + '"'
+      + ' data-cat="' + c.k + '" aria-pressed="' + (qCat === c.k ? "true" : "false") + '">' + c.n + '</button>';
+  }
+  box.innerHTML = html;
+}
+function fillCatSelect(){
+  var sel = $("#fExpCat");
+  if(!sel) return;
+  var html = "";
+  for(var i = 0; i < CATS.length; i++){ html += '<option value="' + CATS[i].k + '">' + CATS[i].n + '</option>'; }
+  sel.innerHTML = html;
+  sel.value = qCat;
+}
+
+/* 到手工资 */
+var TAXB = [
+  [3000, .03, 0], [12000, .10, 210], [25000, .20, 1410], [35000, .25, 2660],
+  [55000, .30, 4410], [80000, .35, 7160], [Infinity, .45, 15160]
+];
+function netCalc(salary){
+  var s0 = Math.max(0, salary || 0);
+  var social = s0 * Math.max(0, parseFloat(cfg.socialRate) || 0) / 100;
+  var fund = s0 * Math.max(0, parseFloat(cfg.fundRate) || 0) / 100;
+  var base = s0 - social - fund - 5000 - Math.max(0, parseFloat(cfg.taxDeduct) || 0);
+  var tax = 0;
+  if(base > 0){
+    for(var i = 0; i < TAXB.length; i++){
+      if(base <= TAXB[i][0]){ tax = base * TAXB[i][1] - TAXB[i][2]; break; }
+    }
+  }
+  if(!isFinite(tax) || tax < 0) tax = 0;
+  var net = s0 - social - fund - tax;
+  return { social: social, fund: fund, tax: tax, net: Math.max(0, net) };
+}
+
+/* 发薪日 / 本月进度 / 到手渲染 */
+function nextPayday(now){
+  var day = Math.min(28, Math.max(1, parseInt(cfg.payday, 10) || 15));
+  var y = now.getFullYear(), mo = now.getMonth();
+  var target = (now.getDate() < day) ? new Date(y, mo, day) : new Date(y, mo + 1, day);
+  var days = Math.ceil((target - new Date(y, mo, now.getDate())) / 86400000);
+  return Math.max(0, days);
+}
+function renderExtra(m){
+  var pct = m.salary > 0 ? Math.min(1, Math.max(0, m.monthEarned / m.salary)) : 0;
+  setText("#monthPct", m.salary > 0 ? Math.round(pct * 100) + "%" : "—");
+  setText("#monthEarnedAmt", "¥" + money(m.monthEarned) + " 元");
+  setText("#monthOf", m.salary > 0 ? "月薪 ¥" + money(m.salary) : "未设月薪");
+  var rail = $("#monthRail");
+  if(rail) rail.style.width = (pct * 100).toFixed(1) + "%";
+  setText("#payLeft", m.salary > 0 ? nextPayday(new Date()) + " 天" : "—");
+
+  var net = netCalc(m.salary);
+  setText("#netMonth", m.salary > 0 ? "¥" + money(net.net) + "/月" : "—");
+
+  renderCatBars();
+
+  var ni = $("#netInfo");
+  if(ni){
+    if(m.salary <= 0){
+      ni.innerHTML = "填上月薪后，这里算出扣掉社保、公积金、个税之后的到手钱。";
+    } else {
+      var t = "社保 <b>¥" + money(net.social) + "</b> · 公积金 <b>¥" + money(net.fund) + "</b> · 个税约 <b>¥" + money(net.tax) + "</b><br>";
+      t += "到手约 <b>¥" + money(net.net) + "</b> / 月";
+      if(m.payDays > 0) t += " · 到手日薪 <b>¥" + money(net.net / m.payDays) + "</b>";
+      ni.innerHTML = t;
+    }
+  }
+}
+
+/* 本月分类占比 */
+function renderCatBars(){
+  var box = $("#catBars");
+  if(!box) return;
+  var ym = dateStr(new Date()).slice(0, 7);
+  var sums = {}, total = 0;
+  for(var i = 0; i < cfg.expenses.length; i++){
+    var e = cfg.expenses[i];
+    if(String(e.date || "").slice(0, 7) !== ym) continue;
+    var a = Math.max(0, parseFloat(e.amount) || 0);
+    var k = e.cat || "other";
+    sums[k] = (sums[k] || 0) + a;
+    total += a;
+  }
+  var wrap = $("#catWrap");
+  if(total <= 0){
+    box.innerHTML = "";
+    if(wrap) wrap.hidden = true;
+    return;
+  }
+  if(wrap) wrap.hidden = false;
+  setText("#catTotal", "合计 ¥" + money(total));
+  var html = "";
+  for(var j = 0; j < CATS.length; j++){
+    var c = CATS[j], v = sums[c.k] || 0;
+    if(v <= 0) continue;
+    html += '<div class="catrow"><span>' + c.n + '</span><div class="bar"><i style="width:'
+      + (v / total * 100).toFixed(1) + '%"></i></div><span class="v">−¥' + money(v) + '</span></div>';
+  }
+  box.innerHTML = html;
+}
+
+/* 迟到 */
+function todayStr(){ return dateStr(new Date()); }
+function ensureLate(){
+  var t = todayStr();
+  if(cfg.lateDate !== t){
+    if(cfg.lateDate && cfg.lateMin > 0) cfg.lateLog[cfg.lateDate] = cfg.lateMin;
+    cfg.lateDate = t;
+    cfg.lateMin = 0;
+    save();
+  }
+}
+/* 记录当天迟到分钟（同时按天留档，供本月统计） */
+function logLate(v){
+  var t = todayStr();
+  cfg.lateDate = t;
+  if(v > 0) cfg.lateLog[t] = v; else delete cfg.lateLog[t];
+  save();
+}
+function lateNowMinutes(){
+  var now = new Date();
+  var nowMin = now.getHours() * 60 + now.getMinutes();
+  var s = hm(cfg.morningStart);
+  var e = hm(cfg.morningEnd);
+  var v = nowMin - s;
+  if(v < 0) v = 0;
+  if(e > s && v > e - s) v = e - s;   // 超过上午下班时间，最多算整个上午
+  return Math.round(v);
+}
+function renderLate(m){
+  var bar = $("#lateBar");
+  if(!bar) return;
+  if(m.lateMin > 0){
+    bar.hidden = false;
+    setText("#lateMinText", String(m.lateMin));
+    setText("#lateDayText", "本月第 " + m.lateDays + " 天");
+    if(m.lateDeductMin <= 0){
+      setText("#lateCalcText", "在宽限内，不扣钱");
+    } else if(!m.latePerfMode && m.lateRate <= 0){
+      setText("#lateCalcText", "只记录，不扣钱");
+    } else if(m.lateDeduct <= 0){
+      setText("#lateCalcText", "单价为 0，只记录");
+    } else {
+      setText("#lateCalcText", "扣 " + m.lateDeductMin + " 分钟 · −¥" + money(m.lateDeduct));
+    }
+  } else {
+    bar.hidden = true;
+  }
+  var lm = $("#lateMonth");
+  if(lm){
+    var lmHtml;
+    if(m.lateDays > 0){
+      lmHtml = "本月迟到 <b>" + m.lateDays + "</b> 天 · 共 <b>" + m.lateSum + "</b> 分钟"
+        + " · 累计扣 <b>−¥" + money(m.lateDeductMonth) + "</b><br>"
+        + "每天记一次，跨月自动归零；扣款按当前单价 ¥" + money(m.lateDeductPerMin) + " / 分钟 估算。";
+    } else {
+      lmHtml = "本月还没记过迟到。";
+    }
+    if(lm.__h !== lmHtml){ lm.innerHTML = lmHtml; lm.__h = lmHtml; }
+  }
+  var li = $("#lateInfo");
+  if(li){
+    var t = "";
+    if(m.latePerfMode){
+      t = "扣款 =（固定工资 ＋ 绩效工资 × 绩效系数）×（迟到分钟 ÷ 60 ÷ 每日工时）÷ 应出勤天数<br>"
+        + "代入：（¥" + money(m.lateBaseFixed) + " ＋ ¥" + money(m.lateBasePerf) + " × " + m.latePerfCoef + "）×（"
+        + m.lateDeductMin + " ÷ 60 ÷ " + m.lateHoursDay + "）÷ " + m.payDays + " = <b>¥" + money(m.lateDeduct) + "</b><br>"
+        + "固定工资自动取「月薪 ¥" + money(m.salary) + " − 绩效 ¥" + money(m.lateBasePerf) + "」＝ ¥" + money(m.lateBaseFixed)
+        + " · 每日工时 " + m.lateHoursDay + " 小时（按上下班时间自动算）<br>"
+        + "今日迟到 <b>" + m.lateMin + "</b> 分钟（宽限 " + m.lateGrace + " 分钟）· 单价 ¥"
+        + money(m.lateDeductPerMin) + " / 分钟";
+    } else if(m.dLen > 0){
+      t = "每分钟工资 <b>¥" + money(m.perMin) + "</b> × <b>" + m.lateRate + "</b> 倍 · 今日迟到 <b>"
+        + m.lateMin + "</b> 分钟（宽限 " + m.lateGrace + " 分钟）<br>";
+    }
+    if(!t){
+      li.innerHTML = "先填好上下班时间，迟到才能折算成钱。";
+    } else if(!m.latePerfMode){
+      if(m.lateMin > 0 && m.lateDeductMin > 0){
+        t += "今天迟到扣 <b>−¥" + money(m.lateDeduct) + "</b>";
+      } else if(m.lateMin > 0){
+        t += "今天迟到还没到扣款线";
+      } else {
+        t += "今天还没记迟到";
+      }
+      li.innerHTML = t;
+    } else {
+      li.innerHTML = t;
+    }
+  }
+}
+
+/* 下班提醒 */
+var REM = [1800, 600, 60];
+var lastRem = null;
+var remindTimer;
+function showRemind(text){
+  var bar = $("#remindBar");
+  if(!bar) return;
+  setText("#remindText", text);
+  bar.hidden = false;
+  clearTimeout(remindTimer);
+  remindTimer = setTimeout(function(){ bar.hidden = true; }, 9000);
+}
+function checkRemind(m, now){
+  if(!cfg.remind){ lastRem = m.remainSec; return; }
+  var key = dateStr(now);
+  if(cfg.firedDate !== key){ cfg.firedDate = key; cfg.fired = []; }
+  if(!Array.isArray(cfg.fired)) cfg.fired = [];
+  function fire(tag, text){
+    if(cfg.fired.indexOf(tag) >= 0) return;
+    cfg.fired.push(tag);
+    save();
+    showRemind(text);
+    toast(text);
+  }
+  if(m.phase === "done"){
+    if(lastRem !== 0) fire("done", "下班了，今天到此为止。");
+    lastRem = 0;
+    return;
+  }
+  if(m.phase === "offday" || m.phase === "before"){ lastRem = m.remainSec; return; }
+  var rem = m.remainSec;
+  if(lastRem !== null && lastRem > rem){
+    for(var i = 0; i < REM.length; i++){
+      var t = REM[i];
+      if(lastRem > t && rem <= t){
+        fire(String(t), t === 60 ? "还有 1 分钟下班，收个尾吧" : "还有 " + (t / 60) + " 分钟下班");
+        break;
+      }
+    }
+  }
+  lastRem = rem;
+}
+
+/* 历史月份 */
+var hIdx = 0;
+function curKey(){ var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
+function monthLabel(key){
+  var p = String(key).split("-");
+  return p[0] + "年" + parseInt(p[1], 10) + "月";
+}
+function syncHistory(m){
+  var d = new Date(), k = d.getFullYear() + "-" + pad(d.getMonth() + 1);
+  if(!Array.isArray(cfg.history)) cfg.history = [];
+  var rec = null;
+  for(var i = 0; i < cfg.history.length; i++){ if(cfg.history[i] && cfg.history[i].key === k){ rec = cfg.history[i]; break; } }
+  if(!rec){ rec = { key: k }; cfg.history.push(rec); }
+  rec.salary = Math.max(0, parseFloat(cfg.salary) || 0);
+  rec.payDays = m && m.payDays ? m.payDays : (cfg.payDaysMode === "manual" ? cfg.payDaysManual : 21);
+  rec.workdays = countWorkdays(d.getFullYear(), d.getMonth(), 1, daysInMonth(d.getFullYear(), d.getMonth()));
+  rec.leaveDays = Math.max(0, parseFloat(cfg.leaveDays) || 0);
+  cfg.history.sort(function(a, b){ return String(a.key).localeCompare(String(b.key)); });
+  while(cfg.history.length > 36) cfg.history.shift();
+  save();
+}
+function monthKeys(){
+  var set = {}, k;
+  for(var i = 0; i < cfg.history.length; i++){
+    k = cfg.history[i] && cfg.history[i].key;
+    if(k && /^\d{4}-\d{2}$/.test(k)) set[k] = true;
+  }
+  for(var j = 0; j < cfg.expenses.length; j++){
+    k = String(cfg.expenses[j].date || "").slice(0, 7);
+    if(/^\d{4}-\d{2}$/.test(k)) set[k] = true;
+  }
+  var cur = curKey();
+  return Object.keys(set).filter(function(x){ return x < cur; }).sort().reverse();
+}
+function renderHistory(){
+  var keys = monthKeys();
+  var empty = $("#hEmpty"), body = $("#hBody");
+  if(!keys.length){
+    if(empty) empty.hidden = false;
+    if(body) body.hidden = true;
+    return;
+  }
+  if(empty) empty.hidden = true;
+  if(body) body.hidden = false;
+  if(hIdx > keys.length - 1) hIdx = 0;
+  var key = keys[hIdx], rec = null;
+  for(var i = 0; i < cfg.history.length; i++){ if(cfg.history[i] && cfg.history[i].key === key) rec = cfg.history[i]; }
+
+  var expList = cfg.expenses.filter(function(e){ return String(e.date || "").slice(0, 7) === key; })
+    .sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); });
+  var expSum = 0;
+  for(var j = 0; j < expList.length; j++){ expSum += Math.max(0, parseFloat(expList[j].amount) || 0); }
+
+  var earned = (rec && rec.payDays > 0) ? Math.max(0, rec.workdays - rec.leaveDays) * rec.salary / rec.payDays : null;
+
+  setText("#hLabel", monthLabel(key));
+  setText("#hCount", "共 " + keys.length + " 个月 · 第 " + (hIdx + 1) + " 个");
+  if(rec){
+    var pd = (rec.payDays % 1) ? rec.payDays.toFixed(1) : rec.payDays;
+    setText("#hMeta", "出勤 " + rec.workdays + " 天 · 算薪 " + pd + " 天 · 请假 " + rec.leaveDays + " 天");
+  } else {
+    setText("#hMeta", "这个月没有出勤记录");
+  }
+  setText("#hEarned", earned === null ? "—" : money(earned));
+  setText("#hSpend", "−¥" + money(expSum));
+  setText("#hNet", earned === null ? "—" : yuan(earned - expSum));
+
+  var list = $("#hList");
+  if(list){
+    if(!expList.length){
+      list.innerHTML = '<div class="empty">这个月没有支出记录。</div>';
+    } else {
+      var html = "";
+      expList.slice().reverse().forEach(function(e){
+        html += '<div class="item"><span class="name">' + tagHtml(e.cat) + esc(e.name)
+          + '</span><span class="amt">−¥' + money(e.amount) + '</span></div>';
+      });
+      list.innerHTML = html;
+    }
+  }
+  var prev = $("#hPrev"), next = $("#hNext");
+  if(prev) prev.disabled = (hIdx <= 0);
+  if(next) next.disabled = (hIdx >= keys.length - 1);
+}
+
+/* 数据：备份 / 恢复 / CSV / 文件夹 */
+function callApi(name, args){
+  if(window.pywebview && window.pywebview.api && window.pywebview.api[name]){
+    return window.pywebview.api[name].apply(window.pywebview.api, args || []);
+  }
+  return Promise.reject(new Error("no-bridge"));
+}
+function csvQuote(v){
+  var t = (v === undefined || v === null) ? "" : String(v);
+  return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+function buildCsv(key){
+  var rows = cfg.expenses.filter(function(e){ return String(e.date || "").slice(0, 7) === key; })
+    .sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); });
+  var lines = ["日期,事项,分类,金额"];
+  var sum = 0;
+  rows.forEach(function(e){
+    var a = Math.max(0, parseFloat(e.amount) || 0);
+    sum += a;
+    lines.push([csvQuote(e.date), csvQuote(e.name), csvQuote(catName(e.cat || "other")), a.toFixed(2)].join(","));
+  });
+  lines.push("");
+  lines.push("合计,,," + sum.toFixed(2));
+  return "\ufeff" + lines.join("\r\n");
+}
+function backupPayload(){
+  return JSON.stringify({ app: "niuma-calculator", v: 1, savedAt: new Date().toISOString(), cfg: cfg }, null, 2);
+}
+function restoreFrom(src){
+  var c = {};
+  for(var k in DEF){ c[k] = (src[k] !== undefined) ? src[k] : DEF[k]; }
+  if(!Array.isArray(c.expenses)) c.expenses = [];
+  if(!Array.isArray(c.history)) c.history = [];
+  c.__demo = false;
+  cfg = c;
+  applyTheme(); save(); syncDemo(); syncSettings(); syncHistory(metrics(new Date()));
+  renderCatBtns(); fillCatSelect(); renderExpenses(); applyPin(); tick();
+  if(location.hash.indexOf("settings") >= 0){ syncExtra(); }
+  toast("已从备份恢复，共 " + cfg.expenses.length + " 笔支出");
+}
+function saveCsv(key){
+  var name = "牛马计算器-" + key + ".csv";
+  callApi("saveCsv", [buildCsv(key), name]).then(function(path){
+    toast(path ? "已导出账单" : "已取消导出");
+  }).catch(function(){
+    toast("导出需要在桌面版里用");
+  });
+}
+
+/* 窗口置顶 */
+function applyPin(){
+  var b = $("#pinBtn");
+  if(!b) return;
+  b.classList.toggle("on", !!cfg.onTop);
+  b.title = cfg.onTop ? "取消窗口置顶" : "窗口置顶";
+  b.setAttribute("aria-label", b.title);
+  b.setAttribute("aria-pressed", cfg.onTop ? "true" : "false");
+  callApi("pin", [!!cfg.onTop]).catch(function(){});
+}
+
+/* 设置页补充同步 */
+function syncExtra(){
+  $("#fPayday").value = cfg.payday;
+  $("#fSocial").value = cfg.socialRate;
+  $("#fFund").value = cfg.fundRate;
+  $("#fTaxDeduct").value = cfg.taxDeduct;
+  $("#fRemind").checked = !!cfg.remind;
+  $("#fLate").value = cfg.lateMin;
+  $("#fLateGrace").value = cfg.lateGrace;
+  $("#fLateRate").value = cfg.lateRate;
+  $("#fBasePerf").value = cfg.basePerf;
+  $("#fPerfCoef").value = cfg.perfCoef;
+  var sel = $("#fExpCat");
+  if(sel) sel.value = qCat;
+  renderExtra(metrics(new Date()));
+}
+
+/* 事件：分类 / 新字段 / 数据 / 历史 / 置顶 */
+$("#qCats").addEventListener("click", function(ev){
+  var b = ev.target.closest ? ev.target.closest("[data-cat]") : null;
+  if(!b) return;
+  qCat = b.getAttribute("data-cat");
+  renderCatBtns();
+  var sel = $("#fExpCat");
+  if(sel) sel.value = qCat;
+});
+
+[["fLate", "lateMin", "int"], ["fLateGrace", "lateGrace", "int"],
+ ["fLateRate", "lateRate", "float"],
+ ["fBasePerf", "basePerf", "float"],
+ ["fPerfCoef", "perfCoef", "float"]].forEach(function(p){
+  var el = $("#" + p[0]);
+  if(!el) return;
+  el.addEventListener("input", function(){
+    var v = (p[2] === "int") ? parseInt(this.value, 10) : parseFloat(this.value);
+    if(isNaN(v) || v < 0) v = 0;
+    cfg[p[1]] = v;
+    if(p[0] === "fLate") logLate(v);
+    touch();
+    renderLate(metrics(new Date()));
+  });
+});
+
+$("#lateNow").addEventListener("click", function(){
+  var v = lateNowMinutes();
+  cfg.lateMin = v;
+  logLate(v);
+  touch();
+  $("#fLate").value = v;
+  renderLate(metrics(new Date()));
+  toast(v > 0 ? "按现在算，迟到 " + v + " 分钟" : "按现在算没迟到");
+});
+
+$("#segLateRate").addEventListener("click", function(){
+  if(cfg.lateMode !== "rate"){ cfg.lateMode = "rate"; applyLateMode(); touch(); }
+});
+$("#segLatePerf").addEventListener("click", function(){
+  if(cfg.lateMode !== "perf"){
+    cfg.lateMode = "perf";
+    applyLateMode();
+    syncExtra();
+    touch();
+  }
+});
+
+var lateClearBtn = $("#lateClear");
+if(lateClearBtn) lateClearBtn.addEventListener("click", function(){
+  var ym = dateStr(new Date()).slice(0, 7);
+  for(var k in cfg.lateLog){
+    if(cfg.lateLog.hasOwnProperty(k) && k.slice(0, 7) === ym) delete cfg.lateLog[k];
+  }
+  cfg.lateMin = 0;
+  cfg.lateDate = todayStr();
+  save();
+  syncSettings();
+  renderLate(metrics(new Date()));
+  calRender();
+  toast("已清空本月迟到记录");
+});
+
+/* 迟到日历：点某天补记那天的迟到 */
+var calSel = "";
+function calDayKey(d){
+  var now = new Date();
+  return now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(d);
+}
+function calDayValue(d){
+  var k = calDayKey(d);
+  if(k === todayStr()) return Math.max(0, Math.round(parseFloat(cfg.lateMin) || 0));
+  return Math.max(0, Math.round(parseFloat(cfg.lateLog[k]) || 0));
+}
+function calRender(){
+  var box = $("#lateCal");
+  if(!box) return;
+  var now = new Date();
+  var total = daysInMonth(now.getFullYear(), now.getMonth());
+  var lead = (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7;
+  var todayN = now.getDate();
+  var h = "";
+  ["一", "二", "三", "四", "五", "六", "日"].forEach(function(w){ h += '<div class="wd">' + w + "</div>"; });
+  for(var i = 0; i < lead; i++) h += '<button type="button" class="blank" tabindex="-1"></button>';
+  for(var d = 1; d <= total; d++){
+    var v = calDayValue(d);
+    var cls = [];
+    if(v > 0) cls.push("has");
+    if(d === todayN) cls.push("today");
+    if(calDayKey(d) === calSel) cls.push("sel");
+    h += '<button type="button" class="' + cls.join(" ") + '" data-day="' + d + '"'
+       + (d > todayN ? " disabled" : "") + ">" + d
+       + (v > 0 ? "<b>" + v + "′</b>" : "") + "</button>";
+  }
+  box.innerHTML = h;
+  box.__h = h;
+}
+function calPick(d){
+  calSel = calDayKey(d);
+  calRender();
+  $("#lateCalLabel").textContent = (new Date().getMonth() + 1) + " 月 " + d + " 日 迟到";
+  $("#lateCalInput").value = calDayValue(d);
+  $("#lateCalEdit").hidden = false;
+}
+function calCommit(v){
+  if(!calSel) return;
+  v = Math.max(0, Math.round(parseFloat(v) || 0));
+  if(v > 0) cfg.lateLog[calSel] = v; else delete cfg.lateLog[calSel];
+  if(calSel === todayStr()){ cfg.lateMin = v; cfg.lateDate = todayStr(); }
+  save();
+  syncSettings();
+  renderLate(metrics(new Date()));
+  calRender();
+  toast(v > 0 ? "已记迟到 " + v + " 分钟" : "已清除这天的迟到");
+}
+
+var calBtn = $("#lateCalBtn");
+if(calBtn) calBtn.addEventListener("click", function(){
+  var wrap = $("#lateCalWrap");
+  var willOpen = wrap.hidden;
+  wrap.hidden = !willOpen;
+  this.setAttribute("aria-expanded", willOpen ? "true" : "false");
+  this.textContent = willOpen ? "收起" : "按天补记";
+  if(willOpen) calRender();
+  else $("#lateCalEdit").hidden = true;
+});
+var calBox = $("#lateCal");
+if(calBox) calBox.addEventListener("click", function(e){
+  var b = e.target && e.target.closest ? e.target.closest("button[data-day]") : null;
+  if(!b || b.disabled) return;
+  calPick(parseInt(b.getAttribute("data-day"), 10));
+});
+var calSaveBtn = $("#lateCalSave");
+if(calSaveBtn) calSaveBtn.addEventListener("click", function(){
+  calCommit($("#lateCalInput").value);
+});
+var calClearBtn = $("#lateCalClear");
+if(calClearBtn) calClearBtn.addEventListener("click", function(){
+  $("#lateCalInput").value = 0;
+  calCommit(0);
+});
+
+[["fPayday", "payday", "int"], ["fSocial", "socialRate", "float"],
+ ["fFund", "fundRate", "float"], ["fTaxDeduct", "taxDeduct", "float"]].forEach(function(p){
+  var el = $("#" + p[0]);
+  if(!el) return;
+  el.addEventListener("input", function(){
+    var v = (p[2] === "int") ? parseInt(this.value, 10) : parseFloat(this.value);
+    if(isNaN(v)) v = 0;
+    if(p[0] === "fPayday") v = Math.min(31, Math.max(1, v || 15));
+    cfg[p[1]] = v;
+    touch();
+  });
+});
+
+$("#fRemind").addEventListener("change", function(){
+  cfg.remind = this.checked;
+  touch();
+  toast(cfg.remind ? "已开启下班提醒" : "已关闭下班提醒");
+});
+
+$("#btnBackup").addEventListener("click", function(){
+  callApi("backup", [backupPayload()]).then(function(path){
+    if(path) setText("#dataPath", path);
+    toast(path ? "已备份到 " + path.split("\\").pop() : "已取消备份");
+  }).catch(function(){ toast("备份需要在桌面版里用"); });
+});
+
+$("#btnRestore").addEventListener("click", function(){
+  callApi("import_backup").then(function(text){
+    if(!text){ toast("已取消"); return; }
+    var o = null;
+    try { o = JSON.parse(text); } catch(e){ toast("这个文件不是有效的备份"); return; }
+    var src = (o && o.cfg) ? o.cfg : ((o && o.salary !== undefined) ? o : null);
+    if(!src){ toast("备份里没有可用的配置"); return; }
+    restoreFrom(src);
+  }).catch(function(){ toast("恢复需要在桌面版里用"); });
+});
+
+$("#btnCsv").addEventListener("click", function(){ saveCsv(curKey()); });
+
+$("#btnFolder").addEventListener("click", function(){
+  callApi("openFolder").then(function(p){
+    if(p) setText("#dataPath", p);
+    toast(p ? "已打开数据文件夹" : "打不开数据文件夹");
+  }).catch(function(){ toast("只有桌面版能打开"); });
+});
+
+$("#toHistory").addEventListener("click", function(){ hIdx = 0; location.hash = "#/history"; });
+
+/* 赞助作者：二维码以 data URI 内嵌，离线也能看；没配码时弹窗只显示说明 */
+var SPONSOR_QR = "__SPONSOR_QR__";
+(function(){
+  var modal = $("#sponsorModal"), qr = $("#sponsorQr");
+  var hasQr = /^data:image\//.test(SPONSOR_QR);
+  if(qr){
+    if(hasQr){ qr.src = SPONSOR_QR; } else { qr.hidden = true; }
+  }
+  if(!hasQr){ setText("#sponsorNote", "这个版本没有配置赞助码"); }
+  function openSponsor(){ if(modal) modal.hidden = false; }
+  function closeSponsor(){ if(modal) modal.hidden = true; }
+  document.querySelectorAll("[data-sponsor]").forEach(function(b){
+    b.addEventListener("click", openSponsor);
+  });  var cl = $("#sponsorClose");
+  if(cl) cl.addEventListener("click", closeSponsor);
+  if(modal) modal.addEventListener("click", function(e){ if(e.target === modal) closeSponsor(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeSponsor(); });
+})();
+
+$("#backBtn2").addEventListener("click", function(){ location.hash = "#/"; });
+$("#hPrev").addEventListener("click", function(){ if(hIdx > 0){ hIdx--; renderHistory(); } });
+$("#hNext").addEventListener("click", function(){ hIdx++; renderHistory(); });
+$("#hCsv").addEventListener("click", function(){
+  var keys = monthKeys();
+  if(!keys.length) return;
+  saveCsv(keys[hIdx]);
+});
+
+$("#pinBtn").addEventListener("click", function(){
+  cfg.onTop = !cfg.onTop;
+  save();
+  applyPin();
+  toast(cfg.onTop ? "窗口已置顶" : "已取消置顶");
+});
+
+window.addEventListener("pywebviewready", function(){ applyPin(); });
+
+/* ===== 启动 ===== */
+applyTheme();
+ensureLate();
+renderCatBtns();
+fillCatSelect();
+syncDemo();
+syncSettings();
+syncHistory(metrics(new Date()));
+route();
+renderExpenses();
+tick();
+applyPin();
+setInterval(tick, 200);
+})();
+</script>
+</body>
+</html>

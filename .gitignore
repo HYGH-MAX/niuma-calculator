@@ -1,0 +1,25 @@
+# 构建产物
+build/
+dist/
+*.spec
+app_ui.html
+
+# 本地配置与个人图片
+assets/sponsor.png
+*.local.*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 系统
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 临时文件
+tmp_*
+*.tmp
+
